@@ -1,0 +1,34 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+        android:width="108dp"
+        android:height="108dp"
+        android:viewportWidth="108"
+        android:viewportHeight="108">
+
+    <!-- Fondo oscuro neutro -->
+    <path
+            android:fillColor="#101521"
+            android:pathData="M0,0h108v108h-108z" />
+
+    <!-- Ícono minimalista de capas (Layers) centrado -->
+    <path
+            android:fillColor="#00000000"
+            android:pathData="M54,32 L76,43 L54,54 L32,43 Z"
+            android:strokeWidth="3.5"
+            android:strokeColor="#38BDF8"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+    <path
+            android:fillColor="#00000000"
+            android:pathData="M32,54 L54,65 L76,54"
+            android:strokeWidth="3.5"
+            android:strokeColor="#38BDF8"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+    <path
+            android:fillColor="#00000000"
+            android:pathData="M32,65 L54,76 L76,65"
+            android:strokeWidth="3.5"
+            android:strokeColor="#94A3B8"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+</vector>

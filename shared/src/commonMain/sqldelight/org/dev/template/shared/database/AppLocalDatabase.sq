@@ -1,0 +1,112 @@
+-- ======================================================================
+-- PLANTILLA KMP - ESQUEMA SQLITE (Offline-First + Sync con Supabase)
+-- ======================================================================
+-- Convenciones:
+--   • Fechas en ISO 8601 (TEXT). Ej: "2026-12-01T15:30:00Z"
+--   • Borrado lógico mediante deleted_at (soft delete)
+--   • Cola de sincronización en sync_queue
+-- ======================================================================
+
+
+-- ======================================================================
+-- 1. DEFINICIÓN DE TABLAS
+-- ======================================================================
+
+CREATE TABLE users (
+    id         TEXT NOT NULL PRIMARY KEY,        -- UUID de Supabase Auth
+    name       TEXT NOT NULL,
+    email      TEXT NOT NULL,
+    role       TEXT NOT NULL DEFAULT 'USER',     -- 'ADMIN' | 'USER'
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    deleted_at TEXT
+);
+
+-- Tabla genérica de ejemplo para nuevas features offline-first
+CREATE TABLE example_items (
+    id          TEXT NOT NULL PRIMARY KEY,
+    title       TEXT NOT NULL,
+    description TEXT,
+    created_at  TEXT NOT NULL,
+    updated_at  TEXT NOT NULL,
+    deleted_at  TEXT
+);
+
+CREATE TABLE sync_queue (
+    id         TEXT NOT NULL PRIMARY KEY,
+    table_name TEXT NOT NULL,                    -- 'users' | 'example_items' | ...
+    record_id  TEXT NOT NULL,                    -- UUID del registro afectado
+    operation  TEXT NOT NULL,                    -- 'INSERT' | 'UPDATE' | 'DELETE'
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE system_config (
+    key   TEXT NOT NULL PRIMARY KEY,
+    value TEXT NOT NULL
+);
+
+
+-- ======================================================================
+-- 2. CONSULTAS: USUARIOS (users)
+-- ======================================================================
+
+getUserById:
+SELECT * FROM users WHERE id = ? AND deleted_at IS NULL;
+
+getUserByIdForSync:
+SELECT * FROM users WHERE id = ?;
+
+selectAllUsers:
+SELECT * FROM users WHERE deleted_at IS NULL ORDER BY name ASC;
+
+insertUser:
+INSERT OR REPLACE INTO users(id, name, email, role, created_at, updated_at, deleted_at)
+VALUES (?, ?, ?, ?, ?, ?, ?);
+
+updateUserLocal:
+UPDATE users SET name = ?, email = ?, role = ?, updated_at = ? WHERE id = ?;
+
+deleteUserLocal:
+UPDATE users SET deleted_at = ?, updated_at = ? WHERE id = ?;
+
+
+-- ======================================================================
+-- 3. CONSULTAS: EJEMPLO GENÉRICO (example_items)
+-- ======================================================================
+
+selectAllExampleItems:
+SELECT * FROM example_items WHERE deleted_at IS NULL ORDER BY created_at DESC;
+
+getExampleItemByIdForSync:
+SELECT * FROM example_items WHERE id = ?;
+
+insertExampleItem:
+INSERT OR REPLACE INTO example_items(id, title, description, created_at, updated_at, deleted_at)
+VALUES (?, ?, ?, ?, ?, ?);
+
+updateExampleItemLocal:
+UPDATE example_items SET title = ?, description = ?, updated_at = ? WHERE id = ?;
+
+deleteExampleItemLocal:
+UPDATE example_items SET deleted_at = ?, updated_at = ? WHERE id = ?;
+
+
+-- ======================================================================
+-- 4. CONSULTAS: MOTOR DE SINCRONIZACIÓN Y CONFIGURACIÓN LOCAL
+-- ======================================================================
+
+selectAllSyncEvents:
+SELECT * FROM sync_queue ORDER BY created_at ASC;
+
+insertSyncEvent:
+INSERT INTO sync_queue(id, table_name, record_id, operation, created_at)
+VALUES (?, ?, ?, ?, ?);
+
+deleteSyncEvent:
+DELETE FROM sync_queue WHERE id = ?;
+
+getLastSyncTime:
+SELECT value FROM system_config WHERE key = 'last_sync_time';
+
+updateLastSyncTime:
+INSERT OR REPLACE INTO system_config(key, value) VALUES ('last_sync_time', ?);
