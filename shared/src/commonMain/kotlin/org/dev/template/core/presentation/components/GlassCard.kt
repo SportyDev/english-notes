@@ -106,7 +106,7 @@ fun GlassCard(
                 }
             }
             .border(
-                width = 1.2.dp,
+                width = 1.dp,
                 brush = Brush.linearGradient(
                     colors = listOf(
                         glass.glassBorderTop,

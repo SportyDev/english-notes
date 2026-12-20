@@ -21,7 +21,7 @@ actual class AppUpdateInstaller actual constructor() : KoinComponent {
         version: String,
         onProgress: (Float) -> Unit
     ) = withContext(Dispatchers.IO) {
-        val apkFile = File(context.cacheDir, "AppTemplate-$version.apk")
+        val apkFile = File(context.cacheDir, "EnglishApp-$version.apk")
         val connection = URI(url).toURL().openConnection() as HttpURLConnection
         connection.instanceFollowRedirects = true
         connection.connect()

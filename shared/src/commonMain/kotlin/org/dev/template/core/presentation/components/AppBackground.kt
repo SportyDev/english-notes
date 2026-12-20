@@ -33,7 +33,7 @@ private val STAR_COORDS = listOf(
 )
 
 @Composable
-fun AuroraBackground(
+fun AppBackground(
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit
 ) {
@@ -46,6 +46,7 @@ fun AuroraBackground(
     val phase = if (isAnimated) {
         val animatedPhase by key(style) {
             val duration = when (style) {
+                AppBackgroundStyle.ATMOSPHERIC_MESH -> 20000
                 AppBackgroundStyle.NEON -> 9000
                 AppBackgroundStyle.NEBULA -> 14000
                 AppBackgroundStyle.AURORA -> 12000
@@ -75,8 +76,24 @@ fun AuroraBackground(
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
             when (style) {
-                AppBackgroundStyle.AURORA -> drawAuroraScene(phase, glass.orbPrimary, glass.orbSecondary, glass.orbTertiary)
-                AppBackgroundStyle.NEBULA -> drawNebulaScene(phase, glass.orbPrimary, glass.orbSecondary, glass.orbTertiary)
+                AppBackgroundStyle.ATMOSPHERIC_MESH -> drawAtmosphericMeshScene(
+                    phase, glass.canvasBackground, glass.orbPrimary, glass.orbSecondary, glass.orbTertiary
+                )
+
+                AppBackgroundStyle.AURORA -> drawAuroraScene(
+                    phase,
+                    glass.orbPrimary,
+                    glass.orbSecondary,
+                    glass.orbTertiary
+                )
+
+                AppBackgroundStyle.NEBULA -> drawNebulaScene(
+                    phase,
+                    glass.orbPrimary,
+                    glass.orbSecondary,
+                    glass.orbTertiary
+                )
+
                 AppBackgroundStyle.NEON -> drawNeonScene(phase, glass.orbPrimary, glass.orbSecondary)
                 AppBackgroundStyle.MIST -> drawMistScene(phase, glass.orbPrimary, glass.orbSecondary)
                 AppBackgroundStyle.MATTE -> drawMatteScene(glass.orbPrimary, glass.orbSecondary)
@@ -87,6 +104,7 @@ fun AuroraBackground(
         content()
     }
 }
+
 
 private fun DrawScope.drawGlow(center: Offset, radius: Float, color: Color) {
     if (radius <= 0f) return
@@ -324,3 +342,52 @@ private fun DrawScope.drawSolidGlassScene(
         color = secondary.copy(alpha = (secondary.alpha * 0.28f).coerceAtMost(0.16f))
     )
 }
+
+private fun DrawScope.drawAtmosphericMeshScene(
+    phase: Float,
+    baseBg: Color,
+    mistCyan: Color,
+    warmPeach: Color,
+    twilightBlue: Color
+) {
+    val w = size.width
+    val h = size.height
+    val maxDim = maxOf(w, h)
+
+    // Degradado luminoso principal (petróleo -> cian brillante -> rosa durazno -> azul crepuscular)
+    drawRect(
+        brush = Brush.verticalGradient(
+            colorStops = arrayOf(
+                0.00f to Color(0xFF0E2A35),
+                0.28f to Color(0xFF285867),
+                0.56f to Color(0xFF8EC1CB),
+                0.76f to Color(0xFFEAB6BE),
+                0.90f to Color(0xFF6C7696),
+                1.00f to Color(0xFF24344D)
+            ),
+            startY = 0f,
+            endY = h
+        )
+    )
+
+    // Brillo difuso cian luminoso en el centro
+    drawGlow(
+        center = Offset(
+            x = w * (0.48f + 0.06f * cos(phase)),
+            y = h * (0.50f + 0.03f * sin(phase))
+        ),
+        radius = maxDim * 0.58f,
+        color = Color(0xFFB8DFE6).copy(alpha = 0.42f)
+    )
+
+    // Resplandor cálido rosa/durazno en el horizonte inferior
+    drawGlow(
+        center = Offset(
+            x = w * (0.55f - 0.07f * sin(phase)),
+            y = h * (0.78f + 0.03f * cos(phase))
+        ),
+        radius = maxDim * 0.62f,
+        color = Color(0xFFF2BAC2).copy(alpha = 0.48f)
+    )
+}
+

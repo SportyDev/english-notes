@@ -1,112 +1,234 @@
--- ======================================================================
--- PLANTILLA KMP - ESQUEMA SQLITE (Offline-First + Sync con Supabase)
--- ======================================================================
--- Convenciones:
---   • Fechas en ISO 8601 (TEXT). Ej: "2026-12-01T15:30:00Z"
---   • Borrado lógico mediante deleted_at (soft delete)
---   • Cola de sincronización en sync_queue
--- ======================================================================
-
-
--- ======================================================================
--- 1. DEFINICIÓN DE TABLAS
--- ======================================================================
-
-CREATE TABLE users (
-    id         TEXT NOT NULL PRIMARY KEY,        -- UUID de Supabase Auth
-    name       TEXT NOT NULL,
-    email      TEXT NOT NULL,
-    role       TEXT NOT NULL DEFAULT 'USER',     -- 'ADMIN' | 'USER'
-    created_at TEXT NOT NULL,
-    updated_at TEXT NOT NULL,
-    deleted_at TEXT
+-- ==========================================
+-- 1. TEMAS Y NOTAS (Vista 2)
+-- ==========================================
+CREATE TABLE Topic (
+    id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    title TEXT NOT NULL,
+    level TEXT NOT NULL,                -- 'A1-A2', 'B1-B2', 'C1-C2'
+    status TEXT NOT NULL DEFAULT 'PENDING', -- 'PENDING', 'IN_PROGRESS', 'MASTERED'
+    notes TEXT NOT NULL DEFAULT '',
+    ai_prompt TEXT NOT NULL DEFAULT '',
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
 );
 
--- Tabla genérica de ejemplo para nuevas features offline-first
-CREATE TABLE example_items (
-    id          TEXT NOT NULL PRIMARY KEY,
-    title       TEXT NOT NULL,
-    description TEXT,
-    created_at  TEXT NOT NULL,
-    updated_at  TEXT NOT NULL,
-    deleted_at  TEXT
+CREATE TABLE TopicExample (
+    id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    topic_id INTEGER NOT NULL,
+    sentence TEXT NOT NULL,
+    translation TEXT NOT NULL DEFAULT '',
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    FOREIGN KEY (topic_id) REFERENCES Topic(id) ON DELETE CASCADE
 );
 
-CREATE TABLE sync_queue (
-    id         TEXT NOT NULL PRIMARY KEY,
-    table_name TEXT NOT NULL,                    -- 'users' | 'example_items' | ...
-    record_id  TEXT NOT NULL,                    -- UUID del registro afectado
-    operation  TEXT NOT NULL,                    -- 'INSERT' | 'UPDATE' | 'DELETE'
-    created_at TEXT NOT NULL
+-- ==========================================
+-- 2. BANCO DE VOCABULARIO (Vista 3)
+-- ==========================================
+CREATE TABLE Vocabulary (
+    id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    expression TEXT NOT NULL,
+    meaning TEXT NOT NULL,
+    example TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'NEW', -- 'NEW', 'PRACTICING', 'MASTERED'
+    topic_id INTEGER,
+    created_at INTEGER NOT NULL,
+    FOREIGN KEY (topic_id) REFERENCES Topic(id) ON DELETE SET NULL
 );
 
-CREATE TABLE system_config (
-    key   TEXT NOT NULL PRIMARY KEY,
-    value TEXT NOT NULL
+-- ==========================================
+-- 3. REGISTRO DE ERRORES (Vista 4)
+-- ==========================================
+CREATE TABLE ErrorLog (
+    id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    wrong_text TEXT NOT NULL,
+    correct_text TEXT NOT NULL,
+    category TEXT NOT NULL,             -- 'GRAMMAR', 'VOCABULARY', 'PRONUNCIATION'
+    topic_id INTEGER,
+    is_mastered INTEGER NOT NULL DEFAULT 0, -- 0 = Por repasar, 1 = Dominado
+    created_at INTEGER NOT NULL,
+    FOREIGN KEY (topic_id) REFERENCES Topic(id) ON DELETE SET NULL
 );
 
+-- ==========================================
+-- 4. PLAN MENSUAL (4 SEMANAS) Y ACTIVIDADES (Vista 1)
+-- ==========================================
+CREATE TABLE StudyPlanMonth (
+    id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,                 -- Ej: "Diciembre 2026"
+    level_badge TEXT NOT NULL DEFAULT 'B1 / Intermedio',
+    active_week INTEGER NOT NULL DEFAULT 1, -- 1 a 4
+    is_active INTEGER NOT NULL DEFAULT 1,
+    created_at INTEGER NOT NULL
+);
 
--- ======================================================================
--- 2. CONSULTAS: USUARIOS (users)
--- ======================================================================
+CREATE TABLE StudyActivity (
+    id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    plan_month_id INTEGER NOT NULL,
+    week_number INTEGER NOT NULL,       -- 1 a 4
+    day_of_week INTEGER NOT NULL,       -- 1 (Lunes) a 7 (Domingo)
+    activity_type TEXT NOT NULL,        -- 'READING', 'LISTENING', 'SHADOWING', 'GRAMMAR', 'WRITING', 'SPEAKING_AI', 'VOCABULARY'
+    title TEXT NOT NULL,
+    content TEXT NOT NULL DEFAULT '',
+    resource_url TEXT NOT NULL DEFAULT '',
+    duration_minutes INTEGER NOT NULL DEFAULT 15,
+    topic_id INTEGER,
+    ai_prompt TEXT NOT NULL DEFAULT '',
+    is_completed INTEGER NOT NULL DEFAULT 0,
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    FOREIGN KEY (plan_month_id) REFERENCES StudyPlanMonth(id) ON DELETE CASCADE,
+    FOREIGN KEY (topic_id) REFERENCES Topic(id) ON DELETE SET NULL
+);
 
-getUserById:
-SELECT * FROM users WHERE id = ? AND deleted_at IS NULL;
+-- ==========================================
+-- 5. HABIT TRACKER ESTILO GITHUB (Vista 1)
+-- ==========================================
+CREATE TABLE DailyHabitLog (
+    date_iso TEXT NOT NULL PRIMARY KEY, -- Formato 'YYYY-MM-DD'
+    reading INTEGER NOT NULL DEFAULT 0,
+    listening INTEGER NOT NULL DEFAULT 0,
+    vocabulary INTEGER NOT NULL DEFAULT 0,
+    speaking INTEGER NOT NULL DEFAULT 0,
+    activities_completed INTEGER NOT NULL DEFAULT 0,
+    total_minutes INTEGER NOT NULL DEFAULT 0
+);
 
-getUserByIdForSync:
-SELECT * FROM users WHERE id = ?;
+-- ==========================================
+-- CONSULTAS: TEMAS Y EJEMPLOS
+-- ==========================================
+selectAllTopics:
+SELECT t.*,
+       (SELECT COUNT(*) FROM ErrorLog e WHERE e.topic_id = t.id AND e.is_mastered = 0) AS pending_errors_count
+FROM Topic t
+ORDER BY t.updated_at DESC;
 
-selectAllUsers:
-SELECT * FROM users WHERE deleted_at IS NULL ORDER BY name ASC;
+selectTopicById:
+SELECT * FROM Topic WHERE id = ?;
 
-insertUser:
-INSERT OR REPLACE INTO users(id, name, email, role, created_at, updated_at, deleted_at)
+insertTopic:
+INSERT INTO Topic(title, level, status, notes, ai_prompt, created_at, updated_at)
 VALUES (?, ?, ?, ?, ?, ?, ?);
 
-updateUserLocal:
-UPDATE users SET name = ?, email = ?, role = ?, updated_at = ? WHERE id = ?;
+updateTopic:
+UPDATE Topic
+SET title = ?, level = ?, status = ?, notes = ?, ai_prompt = ?, updated_at = ?
+WHERE id = ?;
 
-deleteUserLocal:
-UPDATE users SET deleted_at = ?, updated_at = ? WHERE id = ?;
+deleteTopic:
+DELETE FROM Topic WHERE id = ?;
 
+selectExamplesByTopic:
+SELECT * FROM TopicExample WHERE topic_id = ? ORDER BY sort_order ASC, id ASC;
 
--- ======================================================================
--- 3. CONSULTAS: EJEMPLO GENÉRICO (example_items)
--- ======================================================================
+insertTopicExample:
+INSERT INTO TopicExample(topic_id, sentence, translation, sort_order)
+VALUES (?, ?, ?, ?);
 
-selectAllExampleItems:
-SELECT * FROM example_items WHERE deleted_at IS NULL ORDER BY created_at DESC;
+updateTopicExample:
+UPDATE TopicExample SET sentence = ?, translation = ? WHERE id = ?;
 
-getExampleItemByIdForSync:
-SELECT * FROM example_items WHERE id = ?;
+deleteTopicExample:
+DELETE FROM TopicExample WHERE id = ?;
 
-insertExampleItem:
-INSERT OR REPLACE INTO example_items(id, title, description, created_at, updated_at, deleted_at)
+-- ==========================================
+-- CONSULTAS: VOCABULARIO
+-- ==========================================
+selectAllVocabulary:
+SELECT v.*, t.title AS topic_title
+FROM Vocabulary v
+LEFT JOIN Topic t ON v.topic_id = t.id
+ORDER BY v.created_at DESC;
+
+countMasteredVocabulary:
+SELECT COUNT(*) FROM Vocabulary WHERE status = 'MASTERED';
+
+insertVocabulary:
+INSERT INTO Vocabulary(expression, meaning, example, status, topic_id, created_at)
 VALUES (?, ?, ?, ?, ?, ?);
 
-updateExampleItemLocal:
-UPDATE example_items SET title = ?, description = ?, updated_at = ? WHERE id = ?;
+updateVocabularyStatus:
+UPDATE Vocabulary SET status = ? WHERE id = ?;
 
-deleteExampleItemLocal:
-UPDATE example_items SET deleted_at = ?, updated_at = ? WHERE id = ?;
+deleteVocabulary:
+DELETE FROM Vocabulary WHERE id = ?;
 
+-- ==========================================
+-- CONSULTAS: ERRORES
+-- ==========================================
+selectAllErrors:
+SELECT e.*, t.title AS topic_title
+FROM ErrorLog e
+LEFT JOIN Topic t ON e.topic_id = t.id
+ORDER BY e.is_mastered ASC, e.created_at DESC;
 
--- ======================================================================
--- 4. CONSULTAS: MOTOR DE SINCRONIZACIÓN Y CONFIGURACIÓN LOCAL
--- ======================================================================
+selectErrorsByTopic:
+SELECT * FROM ErrorLog WHERE topic_id = ? ORDER BY is_mastered ASC, created_at DESC;
 
-selectAllSyncEvents:
-SELECT * FROM sync_queue ORDER BY created_at ASC;
+insertError:
+INSERT INTO ErrorLog(wrong_text, correct_text, category, topic_id, is_mastered, created_at)
+VALUES (?, ?, ?, ?, 0, ?);
 
-insertSyncEvent:
-INSERT INTO sync_queue(id, table_name, record_id, operation, created_at)
-VALUES (?, ?, ?, ?, ?);
+toggleErrorMastered:
+UPDATE ErrorLog SET is_mastered = ? WHERE id = ?;
 
-deleteSyncEvent:
-DELETE FROM sync_queue WHERE id = ?;
+deleteError:
+DELETE FROM ErrorLog WHERE id = ?;
 
-getLastSyncTime:
-SELECT value FROM system_config WHERE key = 'last_sync_time';
+-- ==========================================
+-- CONSULTAS: PLAN MENSUAL Y ACTIVIDADES
+-- ==========================================
+selectActivePlanMonth:
+SELECT * FROM StudyPlanMonth WHERE is_active = 1 ORDER BY id DESC LIMIT 1;
 
-updateLastSyncTime:
-INSERT OR REPLACE INTO system_config(key, value) VALUES ('last_sync_time', ?);
+insertPlanMonth:
+INSERT INTO StudyPlanMonth(name, level_badge, active_week, is_active, created_at)
+VALUES (?, ?, ?, 1, ?);
+
+deactivateAllPlanMonths:
+UPDATE StudyPlanMonth SET is_active = 0;
+
+updatePlanActiveWeek:
+UPDATE StudyPlanMonth SET active_week = ? WHERE id = ?;
+
+updatePlanLevelBadge:
+UPDATE StudyPlanMonth SET level_badge = ? WHERE id = ?;
+
+selectActivitiesByWeek:
+SELECT * FROM StudyActivity
+WHERE plan_month_id = ? AND week_number = ?
+ORDER BY day_of_week ASC, sort_order ASC, id ASC;
+
+insertActivity:
+INSERT INTO StudyActivity(
+    plan_month_id, week_number, day_of_week, activity_type,
+    title, content, resource_url, duration_minutes, topic_id, ai_prompt, is_completed, sort_order
+)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?);
+
+updateActivity:
+UPDATE StudyActivity
+SET day_of_week = ?, activity_type = ?, title = ?, duration_minutes = ?, topic_id = ?, ai_prompt = ?
+WHERE id = ?;
+
+updateActivityDuration:
+UPDATE StudyActivity SET duration_minutes = ? WHERE id = ?;
+
+toggleActivityCompleted:
+UPDATE StudyActivity SET is_completed = ? WHERE id = ?;
+
+deleteActivity:
+DELETE FROM StudyActivity WHERE id = ?;
+
+-- ==========================================
+-- CONSULTAS: HABIT TRACKER
+-- ==========================================
+selectAllHabitLogs:
+SELECT * FROM DailyHabitLog ORDER BY date_iso ASC;
+
+selectHabitLogByDate:
+SELECT * FROM DailyHabitLog WHERE date_iso = ?;
+
+upsertHabitLog:
+INSERT OR REPLACE INTO DailyHabitLog(
+    date_iso, reading, listening, vocabulary, speaking, activities_completed, total_minutes
+)
+VALUES (?, ?, ?, ?, ?, ?, ?);

@@ -24,156 +24,118 @@ import compose.icons.feathericons.Moon
 import compose.icons.feathericons.Sun
 import org.dev.template.core.preferences.AppBackgroundStyle
 import org.dev.template.core.preferences.AppColorPalette
-import org.dev.template.core.sync.SyncStatus
 
 @Composable
 fun TopHeaderBar(
     title: String,
     subtitle: String,
     currentTime: String,
-    syncStatus: SyncStatus,
-    pendingCount: Int,
-    isDark: Boolean,
     currentPalette: AppColorPalette,
     onSelectPalette: (AppColorPalette) -> Unit,
     currentBgStyle: AppBackgroundStyle,
     onSelectBgStyle: (AppBackgroundStyle) -> Unit,
     availableVersion: String?,
-    onOpenUpdate: () -> Unit,
-    onToggleTheme: () -> Unit,
-    onForceSync: () -> Unit
+    onOpenUpdate: () -> Unit
 ) {
-    val translucentSurface = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f)
-    val dividerColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.30f)
+    val translucentSurface = when (currentBgStyle) {
+        AppBackgroundStyle.MATTE -> MaterialTheme.colorScheme.surface
+        AppBackgroundStyle.SOLID_GLASS -> MaterialTheme.colorScheme.surface.copy(alpha = 0.55f)
+        else -> MaterialTheme.colorScheme.surface.copy(alpha = 0.24f)
+    }
     var showThemeMenu by remember { mutableStateOf(false) }
 
-    Column(
+    Row(
         modifier = Modifier
             .fillMaxWidth()
             .background(translucentSurface)
+            .height(68.dp)
+            .padding(horizontal = 24.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(67.dp)
-                .padding(horizontal = 24.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Column {
+        Column {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            if (subtitle.isNotEmpty()) {
                 Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.onSurface
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                if (subtitle.isNotEmpty()) {
+            }
+        }
+
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            if (availableVersion != null) {
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50.dp))
+                        .background(Color(0xFF38BDF8).copy(alpha = 0.16f))
+                        .border(1.dp, Color(0xFF38BDF8).copy(alpha = 0.45f), RoundedCornerShape(50.dp))
+                        .clickable(onClick = onOpenUpdate)
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Icon(
+                        imageVector = FeatherIcons.DownloadCloud,
+                        contentDescription = "Actualización disponible",
+                        tint = Color(0xFF38BDF8),
+                        modifier = Modifier.size(14.dp)
+                    )
                     Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        text = availableVersion,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF38BDF8)
                     )
                 }
             }
 
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                if (availableVersion != null) {
-                    Row(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(50.dp))
-                            .background(Color(0xFF38BDF8).copy(alpha = 0.16f))
-                            .border(1.dp, Color(0xFF38BDF8).copy(alpha = 0.45f), RoundedCornerShape(50.dp))
-                            .clickable(onClick = onOpenUpdate)
-                            .padding(horizontal = 12.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Icon(
-                            imageVector = FeatherIcons.DownloadCloud,
-                            contentDescription = "Actualización disponible",
-                            tint = Color(0xFF38BDF8),
-                            modifier = Modifier.size(14.dp)
-                        )
-                        Text(
-                            text = availableVersion,
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = Color(0xFF38BDF8)
-                        )
-                    }
-                }
-
-                SyncStatusBadge(
-                    status = syncStatus,
-                    pendingCount = pendingCount,
-                    onForceSync = onForceSync
-                )
-
-                Box {
-                    Box(
-                        modifier = Modifier
-                            .size(32.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
-                            .border(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f), CircleShape)
-                            .clickable { showThemeMenu = true },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = FeatherIcons.Droplet,
-                            contentDescription = "Temas y fondos",
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(15.dp)
-                        )
-                    }
-
-                    DropdownMenu(
-                        expanded = showThemeMenu,
-                        onDismissRequest = { showThemeMenu = false },
-                        modifier = Modifier.background(MaterialTheme.colorScheme.surface)
-                    ) {
-                        ThemeAndBackgroundMenuContent(
-                            currentPalette = currentPalette,
-                            onSelectPalette = onSelectPalette,
-                            currentBgStyle = currentBgStyle,
-                            onSelectBgStyle = onSelectBgStyle
-                        )
-                    }
-                }
-
+            Box {
                 Box(
                     modifier = Modifier
                         .size(32.dp)
                         .clip(CircleShape)
                         .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
                         .border(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f), CircleShape)
-                        .clickable(onClick = onToggleTheme),
+                        .clickable { showThemeMenu = true },
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = if (isDark) FeatherIcons.Sun else FeatherIcons.Moon,
-                        contentDescription = "Cambiar tema",
-                        tint = MaterialTheme.colorScheme.onSurface,
+                        imageVector = FeatherIcons.Droplet,
+                        contentDescription = "Temas y fondos",
+                        tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(15.dp)
                     )
                 }
 
-                Text(
-                    text = currentTime,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.padding(start = 4.dp)
-                )
+                DropdownMenu(
+                    expanded = showThemeMenu,
+                    onDismissRequest = { showThemeMenu = false },
+                    modifier = Modifier.background(MaterialTheme.colorScheme.surface)
+                ) {
+                    ThemeAndBackgroundMenuContent(
+                        currentPalette = currentPalette,
+                        onSelectPalette = onSelectPalette,
+                        currentBgStyle = currentBgStyle,
+                        onSelectBgStyle = onSelectBgStyle
+                    )
+                }
             }
-        }
 
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(1.dp)
-                .background(dividerColor)
-        )
+            Text(
+                text = currentTime,
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.padding(start = 4.dp)
+            )
+        }
     }
 }

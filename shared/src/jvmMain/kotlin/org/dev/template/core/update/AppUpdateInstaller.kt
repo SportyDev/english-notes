@@ -16,7 +16,7 @@ actual class AppUpdateInstaller actual constructor() {
         onProgress: (Float) -> Unit
     ) {
         withContext(Dispatchers.IO) {
-            val tempFile = File(System.getProperty("java.io.tmpdir"), "AppTemplate-Setup-$version.exe")
+            val tempFile = File(System.getProperty("java.io.tmpdir"), "EnglishApp-Setup-$version.exe")
             val connection = URI(url).toURL().openConnection() as HttpURLConnection
             connection.instanceFollowRedirects = true
             connection.connect()

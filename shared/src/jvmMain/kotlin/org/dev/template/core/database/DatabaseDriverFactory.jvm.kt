@@ -7,12 +7,12 @@ import java.io.File
 
 class JvmDatabaseDriverFactory : DatabaseDriverFactory {
     override fun createDriver(): SqlDriver {
-        val appDir = File(System.getProperty("user.home"), ".app_template")
+        val appDir = File(System.getProperty("user.home"), ".english_app")
         if (!appDir.exists()) {
             appDir.mkdirs()
         }
 
-        val databaseFile = File(appDir, "app_local.db")
+        val databaseFile = File(appDir, "english_app.db")
         val dbExists = databaseFile.exists()
 
         val driver = JdbcSqliteDriver("jdbc:sqlite:${databaseFile.absolutePath}")

@@ -2,15 +2,12 @@ package org.dev.template.navigation.components
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -26,44 +23,40 @@ import cafe.adriel.voyager.navigator.tab.Tab
 import cafe.adriel.voyager.navigator.tab.TabNavigator
 import compose.icons.FeatherIcons
 import compose.icons.feathericons.Layers
-import compose.icons.feathericons.LogOut
-import org.dev.template.navigation.HomeTab
+import org.dev.template.core.preferences.AppBackgroundStyle
+import org.dev.template.core.preferences.AppColorPalette
+import org.dev.template.navigation.ErrorsTab
+import org.dev.template.navigation.PlanTab
 import org.dev.template.navigation.SettingsTab
+import org.dev.template.navigation.TopicsTab
+import org.dev.template.navigation.VocabularyTab
 
 @Composable
 fun Sidebar(
-    appName: String = "AppTemplate",
-    isAdmin: Boolean,
-    userName: String,
-    userEmail: String,
-    isLoggingOut: Boolean,
-    onLogout: () -> Unit,
+    appName: String = "EnglishApp",
+    currentPalette: AppColorPalette,
+    currentBgStyle: AppBackgroundStyle,
     onTabSelected: (Tab) -> Unit
 ) {
     val tabNavigator = LocalTabNavigator.current
-    val translucentSurface = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f)
-    val dividerColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.30f)
-    val initials = remember(userName) {
-        userName.trim()
-            .split(" ")
-            .filter { it.isNotBlank() }
-            .take(2)
-            .joinToString("") { it.first().uppercase() }
-            .ifEmpty { if (isAdmin) "AD" else "US" }
+    val translucentSurface = when (currentBgStyle) {
+        AppBackgroundStyle.MATTE -> MaterialTheme.colorScheme.surface
+        AppBackgroundStyle.SOLID_GLASS -> MaterialTheme.colorScheme.surface.copy(alpha = 0.55f)
+        else -> MaterialTheme.colorScheme.surface.copy(alpha = 0.24f)
     }
 
     Box(
         modifier = Modifier
-            .width(236.dp)
+            .width(248.dp)
             .fillMaxHeight()
             .background(translucentSurface)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 14.dp, vertical = 16.dp)
+                .padding(horizontal = 16.dp, vertical = 16.dp)
         ) {
-            // 1. Logo genérico + Nombre bicolor
+            // 1. Logo + Nombre bicolor
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -76,7 +69,7 @@ fun Sidebar(
                     imageVector = FeatherIcons.Layers,
                     contentDescription = appName,
                     tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(32.dp)
+                    modifier = Modifier.size(30.dp)
                 )
 
                 Text(
@@ -98,111 +91,20 @@ fun Sidebar(
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            // 2. Sección PRINCIPAL
-            SidebarSectionLabel("PRINCIPAL")
+            // 2. Sección ESTUDIO
+            SidebarSectionLabel("ESTUDIO")
             Spacer(modifier = Modifier.height(6.dp))
-            SidebarItem(HomeTab, tabNavigator, onTabSelected)
+            SidebarItem(PlanTab, tabNavigator, currentPalette, onTabSelected)
+            SidebarItem(TopicsTab, tabNavigator, currentPalette, onTabSelected)
+            SidebarItem(VocabularyTab, tabNavigator, currentPalette, onTabSelected)
+            SidebarItem(ErrorsTab, tabNavigator, currentPalette, onTabSelected)
 
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.weight(1f))
 
             // 3. Sección SISTEMA
             SidebarSectionLabel("SISTEMA")
             Spacer(modifier = Modifier.height(6.dp))
-            SidebarItem(SettingsTab, tabNavigator, onTabSelected)
-
-            Spacer(modifier = Modifier.weight(1f))
-
-            HorizontalDivider(
-                color = dividerColor,
-                modifier = Modifier.padding(vertical = 14.dp)
-            )
-
-            // 4. Footer con Rol + Botón Cerrar Sesión
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                val primary = MaterialTheme.colorScheme.primary
-
-                Box(
-                    modifier = Modifier
-                        .size(38.dp)
-                        .clip(CircleShape)
-                        .background(primary.copy(alpha = 0.14f))
-                        .border(1.dp, primary.copy(alpha = 0.35f), CircleShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = initials,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = primary
-                    )
-                }
-
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
-                ) {
-                    Text(
-                        text = userName,
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = userEmail,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Box(
-                        modifier = Modifier
-                            .padding(top = 2.dp)
-                            .clip(RoundedCornerShape(4.dp))
-                            .background(primary.copy(alpha = 0.12f))
-                            .border(0.8.dp, primary.copy(alpha = 0.3f), RoundedCornerShape(4.dp))
-                            .padding(horizontal = 6.dp, vertical = 1.dp)
-                    ) {
-                        Text(
-                            text = if (isAdmin) "ADMINISTRADOR" else "USUARIO",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = primary
-                        )
-                    }
-                }
-
-                Box(
-                    modifier = Modifier
-                        .size(34.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f))
-                        .border(1.dp, dividerColor, RoundedCornerShape(10.dp))
-                        .clickable(enabled = !isLoggingOut, onClick = onLogout),
-                    contentAlignment = Alignment.Center
-                ) {
-                    if (isLoggingOut) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(16.dp),
-                            strokeWidth = 2.dp,
-                            color = MaterialTheme.colorScheme.error
-                        )
-                    } else {
-                        Icon(
-                            imageVector = FeatherIcons.LogOut,
-                            contentDescription = "Cerrar sesión",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(16.dp)
-                        )
-                    }
-                }
-            }
+            SidebarItem(SettingsTab, tabNavigator, currentPalette, onTabSelected)
         }
     }
 }
@@ -212,8 +114,8 @@ private fun SidebarSectionLabel(text: String) {
     Text(
         text = text,
         style = MaterialTheme.typography.labelSmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
-        modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp)
+        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.60f),
+        modifier = Modifier.padding(horizontal = 14.dp, vertical = 2.dp)
     )
 }
 
@@ -221,30 +123,32 @@ private fun SidebarSectionLabel(text: String) {
 private fun SidebarItem(
     tab: Tab,
     tabNavigator: TabNavigator,
+    currentPalette: AppColorPalette,
     onTabSelected: (Tab) -> Unit
 ) {
     val isSelected = tabNavigator.current == tab
-    val primary = MaterialTheme.colorScheme.primary
+    val isAtmospheric = currentPalette == AppColorPalette.ATMOSPHERIC
+
+    val activeBg = if (isAtmospheric) Color.White else MaterialTheme.colorScheme.primary
+    val activeContent = if (isAtmospheric) Color(0xFF142E38) else MaterialTheme.colorScheme.onPrimary
 
     val bgColor by animateColorAsState(
-        targetValue = if (isSelected) primary.copy(alpha = 0.14f) else Color.Transparent,
+        targetValue = if (isSelected) activeBg else Color.Transparent,
         label = "sidebar_bg"
     )
-    val iconColor by animateColorAsState(
-        targetValue = if (isSelected) primary else MaterialTheme.colorScheme.onSurfaceVariant,
-        label = "sidebar_icon"
+    val contentColor by animateColorAsState(
+        targetValue = if (isSelected) activeContent else MaterialTheme.colorScheme.onSurfaceVariant,
+        label = "sidebar_content"
     )
-    val borderColor = if (isSelected) primary.copy(alpha = 0.35f) else Color.Transparent
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 3.dp)
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(50))
             .background(bgColor)
-            .border(1.dp, borderColor, RoundedCornerShape(12.dp))
             .clickable { onTabSelected(tab) }
-            .padding(horizontal = 12.dp, vertical = 11.dp),
+            .padding(horizontal = 16.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -252,15 +156,15 @@ private fun SidebarItem(
             Icon(
                 painter = icon,
                 contentDescription = tab.options.title,
-                tint = iconColor,
+                tint = contentColor,
                 modifier = Modifier.size(18.dp)
             )
         }
         Text(
             text = tab.options.title,
             style = MaterialTheme.typography.bodyMedium,
-            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
-            color = if (isSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
+            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+            color = contentColor
         )
     }
 }

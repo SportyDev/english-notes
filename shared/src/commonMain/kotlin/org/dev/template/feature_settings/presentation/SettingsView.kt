@@ -24,24 +24,16 @@ import org.dev.template.core.presentation.components.GlassCard
 import org.dev.template.core.presentation.layout.ResponsiveLayout
 import org.dev.template.core.presentation.layout.WindowSize
 import org.dev.template.core.presentation.theme.LocalMonoFontFamily
-import org.dev.template.core.sync.SyncManager
 import org.dev.template.core.update.AppVersionInfo
 import org.dev.template.feature_settings.presentation.components.MaintenanceSettingsCard
-import org.dev.template.feature_settings.presentation.components.SyncSettingsCard
 import org.dev.template.feature_settings.presentation.components.UpdateSettingsCard
 import org.dev.template.shared.database.AppLocalDatabase
 import org.koin.compose.koinInject
 
 @Composable
 fun SettingsView() {
-    val syncManager = koinInject<SyncManager>()
     val db = koinInject<AppLocalDatabase>()
-    val screenModel = remember { SettingsScreenModel(syncManager, db) }
-
-    val isSyncing by screenModel.isSyncing.collectAsState()
-    val syncStatus by screenModel.syncStatus.collectAsState()
-    val lastSync by screenModel.lastSyncTime.collectAsState()
-    val pendingCount by screenModel.pendingCount.collectAsState()
+    val screenModel = remember { SettingsScreenModel(db) }
     val statusMessage by screenModel.statusMessage.collectAsState()
 
     LaunchedEffect(statusMessage) {
@@ -91,13 +83,13 @@ fun SettingsView() {
                     }
                     Column {
                         Text(
-                            text = "Configuración del Sistema",
+                            text = "Configuración",
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = "Sincronización, actualizaciones y mantenimiento",
+                            text = "Almacenamiento local y actualizaciones",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -123,24 +115,12 @@ fun SettingsView() {
                 }
             }
 
-            SyncSettingsCard(
-                syncStatus = syncStatus,
-                lastSync = lastSync,
-                pendingCount = pendingCount,
-                isSyncing = isSyncing,
-                onForceSync = { screenModel.forceSync() }
-            )
-
             UpdateSettingsCard()
 
-            MaintenanceSettingsCard(
-                pendingCount = pendingCount,
-                isSyncing = isSyncing,
-                onConfirmFullResync = { screenModel.fullResyncFromScratch() }
-            )
+            MaintenanceSettingsCard()
 
             Text(
-                text = "AppTemplate v${AppVersionInfo.VERSION_NAME} • Arquitectura Offline-First",
+                text = "EnglishApp v${AppVersionInfo.VERSION_NAME} • Arquitectura Local-First",
                 style = MaterialTheme.typography.labelSmall,
                 fontFamily = monoFont,
                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),

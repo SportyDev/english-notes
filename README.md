@@ -1,30 +1,19 @@
-This is a Kotlin Multiplatform project targeting Android, Desktop (JVM).
+# english-tracker
 
-* [/shared](./shared/src) is for code that will be shared across your Compose Multiplatform applications.
-  It contains several subfolders:
-  - [commonMain](./shared/src/commonMain/kotlin) is for code that’s common for all targets.
-  - Other folders are for Kotlin code that will be compiled for only the platform indicated in the folder name.
-    For example, if you want to use Apple’s CoreCrypto for the iOS part of your Kotlin app,
-    the [iosMain](./shared/src/iosMain/kotlin) folder would be the right place for such calls.
-    Similarly, if you want to edit the Desktop (JVM) specific part, the [jvmMain](./shared/src/jvmMain/kotlin)
-    folder is the appropriate location.
+Aplicación local para organizar mi estudio diario de inglés sin depender de Notion ni de APIs de IA integradas. Todo vive en una base de datos SQLite en mi equipo.
 
-### Running the apps
+## Por qué existe esto
+Quería dejar de perder tiempo armando dashboards o pagando/configurando llaves de API solo para practicar. La idea es simple: abrir la app, ver qué toca hoy, hacer mis notas, registrar los errores que cometo al hablar y copiar el prompt de la clase para practicar *speaking* en cualquier IA externa.
 
-Use the run configurations provided by the run widget in your IDE's toolbar. You can also use these commands and options:
+## Qué hace ahora mismo
+* **Plan mensual editable:** Rutinas organizadas por bloques de 4 semanas que avanzan en orden. Puedo cambiar tiempos, mover actividades (*reading, listening, shadowing, gramática, writing, speaking*) o importar un plan nuevo pegando un JSON/Markdown.
+* **Habit tracker:** Cuadrícula de actividad con vista por días, semanas y meses.
+* **Temas y apuntes:** Notas rápidas y lista de ejemplos propios agrupados por nivel (A1–C2).
+* **Vocabulario y errores:** Captura rápida de expresiones nuevas y registro `❌ -> ✅` vinculado al tema que esté repasando.
+* **Prompts por sesión:** Cada clase o bloque de *speaking* guarda su propio prompt editable listo para copiar al portapapeles.
 
-- Android app: `./gradlew :androidApp:assembleDebug`
-- Desktop app:
-  - Hot reload: `./gradlew :desktopApp:hotRun --auto`
-  - Standard run: `./gradlew :desktopApp:run`
+## Estado
+En desarrollo. Ahorita el enfoque está en dejar listas las interfaces (escritorio y móvil) y el esquema local de SQLite.
 
-### Running tests
-
-Use the run button in your IDE's editor gutter, or run tests using Gradle tasks:
-
-- Android tests: `./gradlew :shared:testAndroidHostTest`
-- Desktop tests: `./gradlew :shared:jvmTest`
-
----
-
-Learn more about [Kotlin Multiplatform](https://www.jetbrains.com/help/kotlin-multiplatform-dev/get-started.html)…
+## Licencia
+Distribuido bajo la licencia **PolyForm Noncommercial 1.0.0**. El código es público para referencia y uso personal, pero no se permite su uso comercial. Revisa el archivo `LICENSE` para más detalles.
